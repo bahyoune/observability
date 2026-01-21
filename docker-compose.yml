@@ -1,12 +1,151 @@
-version: "3.9"
+version: '3.8'
+
+networks:
+  app-network:
+    driver: bridge
 
 services:
+  # --------------------------
+  # ZOOKEEPER
+  # -------------------------- 
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
 
+  # --------------------------
+  # KAFKA
+  # -------------------------- 
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092" # internal (docker)
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      
+       # LISTENERS
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://172.17.0.1:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1 
+      
+  # --------------------------
+  # EUREKA
+  # --------------------------        
+  eureka:
+    image: eurekadiscovery-service:1.0
+    container_name: eureka
+ 
+    ports:
+      - "8761:8761"        
+    networks:
+      - app-network  
+    environment:
+      #SPRING_PROFILES_ACTIVE: docker
+      #EUREKA_INSTANCE_HOSTNAME: eureka
+      SPRING_APPLICATION_NAME: EurekaDiscoveryService
+      SERVER_PORT: 8761      
+    
+  # --------------------------
+  # API Gateway
+  # --------------------------      
+  apigateway-service:
+    image: apigateway-service:1.0
+    container_name: api-gateway
+    depends_on:
+      - eureka
+      - kafka
+      - payment-service
+      - order-service
+      - user-service
+    networks:
+      - app-network
+    ports:
+      - "8080:8080"  
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888  
+          
+  # --------------------------
+  # PAYMENT SERVICE
+  # --------------------------      
+  payment-service:
+    image: payment-service:1.0
+    container_name: payment-services
+    depends_on:
+      - eureka
+      - kafka
+    ports:
+      - "8081:8081"
+    networks:
+      - app-network       
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_APPLICATION_NAME: payment-service
+      #SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+     
+
+  # --------------------------
+  # ORDER SERVICE
+  # --------------------------  
+  order-service:
+    image: order-service:1.0
+    container_name: order-services
+    depends_on:
+      - eureka
+      - kafka
+    ports:
+      - "8082:8082"  
+    networks:
+      - app-network      
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_APPLICATION_NAME: order-service
+      #SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+     
+      
+  # --------------------------
+  # USER SERVICE
+  # --------------------------      
+  user-service:
+    image: user-service:1.0
+    container_name: user-services
+    depends_on:
+      - eureka
+    ports:
+      - "8083:8083"
+    networks:
+      - app-network       
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      
+      
+  # --------------------------
+  # ZIPKIN
+  # --------------------------
   zipkin:
     image: openzipkin/zipkin
     ports:
       - "9411:9411"
+      
 
+  # --------------------------
+  # PROMETHEUS
+  # --------------------------
   prometheus:
     image: prom/prometheus
     ports:
@@ -16,10 +155,19 @@ services:
     command:
       - "--config.file=/prometheus.yml"
 
+
+  # --------------------------
+  # GRAFANA
+  # --------------------------
   grafana:
     image: grafana/grafana
     ports:
       - "3000:3000"
     depends_on:
-      - prometheus
-
+      - prometheus      
+      
+      
+      
+          
+      
+      
