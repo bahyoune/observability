@@ -20,5 +20,5 @@ scrape_configs:
   - job_name: "payment-service"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["payment-service:8081"]
+      - targets: ["172.17.0.1:8081"]
 
