@@ -5,6 +5,7 @@ networks:
     driver: bridge
 
 services:
+
   # --------------------------
   # ZOOKEEPER
   # -------------------------- 
@@ -41,6 +42,18 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1 
       
   # --------------------------
+  # REDIS
+  # --------------------------       
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network  
+    
+      
+  # --------------------------
   # EUREKA
   # --------------------------        
   eureka:
@@ -63,12 +76,16 @@ services:
   apigateway-service:
     image: apigateway-service:1.0
     container_name: api-gateway
-    depends_on:
-      - eureka
-      - kafka
-      - payment-service
-      - order-service
-      - user-service
+    #depends_on:
+      #otel-collector:
+       # condition: service_healthy
+     # - eureka
+      #- redis
+      #- kafka
+      #- tempo
+      #- payment-service
+      #- order-service
+      #- user-service
     networks:
       - app-network
     ports:
@@ -76,6 +93,8 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888  
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
           
   # --------------------------
   # PAYMENT SERVICE
@@ -84,8 +103,10 @@ services:
     image: payment-service:1.0
     container_name: payment-services
     depends_on:
+      - otel-collector
       - eureka
       - kafka
+      - tempo
     ports:
       - "8081:8081"
     networks:
@@ -104,8 +125,10 @@ services:
     image: order-service:1.0
     container_name: order-services
     depends_on:
+      - otel-collector
       - eureka
       - kafka
+      - tempo
     ports:
       - "8082:8082"  
     networks:
@@ -124,7 +147,9 @@ services:
     image: user-service:1.0
     container_name: user-services
     depends_on:
+      - otel-collector
       - eureka
+      - tempo
     ports:
       - "8083:8083"
     networks:
@@ -133,14 +158,6 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
       
-      
-  # --------------------------
-  # ZIPKIN
-  # --------------------------
-  zipkin:
-    image: openzipkin/zipkin
-    ports:
-      - "9411:9411"
       
 
   # --------------------------
@@ -154,9 +171,10 @@ services:
       - ./prometheus.yml:/prometheus.yml
     command:
       - "--config.file=/prometheus.yml"
+    networks:
+      - app-network      
 
 
-  # --------------------------
   # GRAFANA
   # --------------------------
   grafana:
@@ -164,10 +182,89 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - prometheus      
+      - prometheus   
+      - tempo
+      - loki
+      - otel-collector 
+    networks:
+      - app-network   
+    environment:
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+     
+            
+  # --------------------------
+  # GRAFANA TEMPO FOR OPENTELEMETRY
+  # --------------------------
+  tempo:
+    image: grafana/tempo:2.4.1
+    container_name: tempo
+    command: 
+      - "--config.file=/etc/tempo/tempo.yml" 
+    volumes:
+      - ./tempo.yml:/etc/tempo/tempo.yml:ro
+      #- tempo-data:/tempo/
+    ports:
+      - "3200:3200"   # Tempo UI / query
+      - "4317:4317"   # OTLP gRPC
+      #- "4318:4318"   # OTLP HTTP
+    networks:
+      - app-network   
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3200/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
       
-      
+  # --------------------------
+  # OTEL COLLECTOR
+  # --------------------------
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.96.0
+    container_name: otel-collector
+    command: ["--config=/etc/otel-collector.yml"]
+    volumes:
+      - ./otel-collector.yml:/etc/otel-collector.yml
+    depends_on:
+      tempo:
+        condition: service_healthy  
+      loki:
+        condition: service_healthy  
+    ports:
+      - "4317"
+      - "4318"
+      - "8889"
+    networks:
+      - app-network   
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 4317 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5         
+   
+  # --------------------------
+  # LOKI 
+  # --------------------------
+  loki:
+    image: grafana/loki:2.9.4
+    container_name: loki
+    command: ["-config.file=/etc/loki.yml"]
+    volumes:
+      - ./loki.yml:/etc/loki.yml
+    ports:
+      - "3100:3100"    
+    networks:
+      - app-network 
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 3100 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5          
       
           
-      
-      
+     
