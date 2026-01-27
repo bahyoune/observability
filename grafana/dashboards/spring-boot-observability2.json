@@ -29,7 +29,7 @@
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "up{job=\"spring-services\"}",
+          "expr": "up{job_name=\"spring-services\"}",
           "legendFormat": "{{service_name}}"
         }
       ],

@@ -165,9 +165,9 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/prometheus.yml:/etc/prometheus/config.yml
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--config.file=/etc/prometheus/config.yml"
     networks:
       - app-network      
 
@@ -202,9 +202,9 @@ services:
     image: grafana/tempo:2.4.1
     container_name: tempo
     command: 
-      - "--config.file=/etc/tempo/tempo.yml" 
+      - "--config.file=/etc/tempo/config.yml" 
     volumes:
-      - ./tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - ./tempo/tempo.yml:/etc/tempo/config.yml:ro
       #- tempo-data:/tempo/
     ports:
       - "3200:3200"   # Tempo UI / query
@@ -212,12 +212,7 @@ services:
       #- "4318:4318"   # OTLP HTTP
     networks:
       - app-network   
-   # healthcheck:
-    #  test: ["CMD", "wget", "-qO-", "http://localhost:3200/ready"]
-     # interval: 10s
-      #timeout: 3s
-      #retries: 5
-      
+
   # --------------------------
   # OTEL COLLECTOR
   # --------------------------
@@ -225,14 +220,12 @@ services:
     image: otel/opentelemetry-collector-contrib:0.82.0
     container_name: otel-collector
     restart: always
-    command: ["--config=/etc/otel/otel-collector.yml"]
+    command: ["--config=/etc/otel/config.yml"]
     volumes:
-      - ./otel-collector.yml:/etc/otel/otel-collector.yml
+      - ./otel-collector.yml:/etc/otel/config.yml
     depends_on:
       - tempo
-        #condition: service_healthy  
       - loki
-        #condition: service_healthy  
     ports:
       - "4317"
       - "4318"
@@ -251,18 +244,14 @@ services:
   loki:
     image: grafana/loki:2.9.4
     container_name: loki
-    command: ["-config.file=/etc/loki.yml"]
+    command: ["-config.file=/etc/loki/config.yml"]
     volumes:
-      - ./loki.yml:/etc/loki.yml
+      - ./loki/loki.yml:/etc/loki/config.yml
     ports:
       - "3100:3100"    
     networks:
       - app-network 
-   # healthcheck:
-     # test: ["CMD-SHELL", "nc -z localhost 3100 || exit 1"]
-      #interval: 10s
-      #timeout: 5s
-      #retries: 5          
+       
       
           
      

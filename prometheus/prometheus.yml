@@ -4,29 +4,31 @@ global:
 scrape_configs:
   - job_name: "api-gateway-service"
     metrics_path: "/actuator/prometheus"
-    static_configs:
-      - targets: ["172.17.0.1:8080"]
-        labels:
-          service_name: "api-gateway"
       
   - job_name: "user-service"
     metrics_path: "/actuator/prometheus"
-    static_configs:
-      - targets: ["172.17.0.1:8083"]    
-        labels:
-          service_name: "user-service"
-
+   
   - job_name: "order-service"
     metrics_path: "/actuator/prometheus"
-    static_configs:
-      - targets: ["172.17.0.1:8082"]
-        labels:
-          service_name: "order-service"
 
   - job_name: "payment-service"
     metrics_path: "/actuator/prometheus"
+    
+    
     static_configs:
-      - targets: ["172.17.0.1:8081"]
+      - targets: ["api-gateway-service:8080"]
+        labels:
+          service_name: "api-gateway"
+       
+      - targets: ["user-service:8083"]    
+        labels:
+          service_name: "user-service"
+          
+      - targets: ["order-service:8082"]
+        labels:
+          service_name: "order-service"
+          
+      - targets: ["payment-service:8081"]
         labels:
           service_name: "payment-service"
 
