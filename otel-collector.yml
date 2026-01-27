@@ -13,15 +13,33 @@ processors:
 exporters:
   loki:
     endpoint: "http://loki:3100/loki/api/v1/push"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_interval: 10s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 2048
 
   otlp/tempo:
     endpoint: tempo:4317 # tempo container host & port
     tls:
       insecure: true
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_interval: 10s
+      max_elapsed_time: 5m
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 2048  
     
       
-  prometheus:
-    endpoint: "0.0.0.0:8889"
+  #prometheus:
+   # endpoint: "0.0.0.0:8889"
         
 
 service:
@@ -37,4 +55,4 @@ service:
     metrics:
       receivers: [otlp]
       processors: [batch]
-      exporters: [prometheus]  
+      #exporters: [prometheus]  

@@ -59,7 +59,6 @@ services:
   eureka:
     image: eurekadiscovery-service:1.0
     container_name: eureka
- 
     ports:
       - "8761:8761"        
     networks:
@@ -76,16 +75,16 @@ services:
   apigateway-service:
     image: apigateway-service:1.0
     container_name: api-gateway
-    #depends_on:
-      #otel-collector:
+    depends_on:
+      - otel-collector
        # condition: service_healthy
-     # - eureka
-      #- redis
-      #- kafka
-      #- tempo
-      #- payment-service
-      #- order-service
-      #- user-service
+      - eureka
+      - redis
+      - kafka
+      - tempo
+      - payment-service
+      - order-service
+      - user-service
     networks:
       - app-network
     ports:
@@ -106,7 +105,6 @@ services:
       - otel-collector
       - eureka
       - kafka
-      - tempo
     ports:
       - "8081:8081"
     networks:
@@ -128,7 +126,6 @@ services:
       - otel-collector
       - eureka
       - kafka
-      - tempo
     ports:
       - "8082:8082"  
     networks:
@@ -149,7 +146,6 @@ services:
     depends_on:
       - otel-collector
       - eureka
-      - tempo
     ports:
       - "8083:8083"
     networks:
@@ -164,27 +160,28 @@ services:
   # PROMETHEUS
   # --------------------------
   prometheus:
-    image: prom/prometheus
+    image: prom/prometheus:v2.49.1
+    container_name: prometheus
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus.yml:/prometheus.yml
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
     command:
-      - "--config.file=/prometheus.yml"
+      - "--config.file=/etc/prometheus/prometheus.yml"
     networks:
       - app-network      
 
 
+  # --------------------------
   # GRAFANA
   # --------------------------
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:10.2.3
+    container_name: grafana
     ports:
       - "3000:3000"
     depends_on:
       - prometheus   
-      - tempo
-      - loki
       - otel-collector 
     networks:
       - app-network   
@@ -207,34 +204,35 @@ services:
     command: 
       - "--config.file=/etc/tempo/tempo.yml" 
     volumes:
-      - ./tempo.yml:/etc/tempo/tempo.yml:ro
+      - ./tempo/tempo.yml:/etc/tempo/tempo.yml:ro
       #- tempo-data:/tempo/
     ports:
       - "3200:3200"   # Tempo UI / query
-      - "4317:4317"   # OTLP gRPC
+      - "4317"   # OTLP gRPC
       #- "4318:4318"   # OTLP HTTP
     networks:
       - app-network   
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3200/ready"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
+   # healthcheck:
+    #  test: ["CMD", "wget", "-qO-", "http://localhost:3200/ready"]
+     # interval: 10s
+      #timeout: 3s
+      #retries: 5
       
   # --------------------------
   # OTEL COLLECTOR
   # --------------------------
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.96.0
+    image: otel/opentelemetry-collector-contrib:0.82.0
     container_name: otel-collector
-    command: ["--config=/etc/otel-collector.yml"]
+    restart: always
+    command: ["--config=/etc/otel/otel-collector.yml"]
     volumes:
-      - ./otel-collector.yml:/etc/otel-collector.yml
+      - ./otel-collector.yml:/etc/otel/otel-collector.yml
     depends_on:
-      tempo:
-        condition: service_healthy  
-      loki:
-        condition: service_healthy  
+      - tempo
+        #condition: service_healthy  
+      - loki
+        #condition: service_healthy  
     ports:
       - "4317"
       - "4318"
@@ -260,11 +258,11 @@ services:
       - "3100:3100"    
     networks:
       - app-network 
-    healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost 3100 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5          
+   # healthcheck:
+     # test: ["CMD-SHELL", "nc -z localhost 3100 || exit 1"]
+      #interval: 10s
+      #timeout: 5s
+      #retries: 5          
       
           
      
