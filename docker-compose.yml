@@ -52,6 +52,33 @@ services:
     networks:
       - app-network  
     
+  # --------------------------
+  # CONFIG-SERVER 
+  # --------------------------        
+  config-server:
+    image: config-server:1.0
+    container_name: config-server
+    ports:
+      - "8888:8888"        
+    networks:
+      - app-network  
+    volumes:
+      - ${HOME}/Project_stock_management/Microservice/configRepo:/config-repo  
+    environment:
+      SPRING_APPLICATION_NAME: config-server
+      SPRING_PROFILES_ACTIVE: native
+      SERVER_PORT: 8888  
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: Config-server
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=Config-server"
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5  
+    
       
   # --------------------------
   # EUREKA
@@ -63,11 +90,20 @@ services:
       - "8761:8761"        
     networks:
       - app-network  
+    depends_on:
+      - config-server   
     environment:
       #SPRING_PROFILES_ACTIVE: docker
       #EUREKA_INSTANCE_HOSTNAME: eureka
-      SPRING_APPLICATION_NAME: EurekaDiscoveryService
-      SERVER_PORT: 8761      
+      SPRING_APPLICATION_NAME: EurekaDiscovery
+      SERVER_PORT: 8761   
+      #SPRING_CLOUD_CONFIG_URI: http://config-server:8888  
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: EurekaDiscovery
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=EurekaDiscovery"
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
+    
     
   # --------------------------
   # API Gateway
@@ -76,22 +112,31 @@ services:
     image: apigateway-service:1.0
     container_name: api-gateway
     depends_on:
-      - otel-collector
-       # condition: service_healthy
-      - eureka
-      - redis
-      - kafka
-      - tempo
-      - payment-service
-      - order-service
-      - user-service
+      config-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+      eureka:
+        condition: service_started
+      kafka:
+        condition: service_started
+      redis:
+        condition: service_started
+      tempo:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      user-service:
+        condition: service_started
     networks:
       - app-network
     ports:
       - "8080:8080"  
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888  
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888  
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
@@ -108,9 +153,14 @@ services:
     image: payment-service:1.0
     container_name: payment-services
     depends_on:
-      - otel-collector
-      - eureka
-      - kafka
+      config-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+      eureka:
+        condition: service_started
+      kafka:
+        condition: service_started
     ports:
       - "8081:8081"
     networks:
@@ -119,7 +169,7 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       SPRING_APPLICATION_NAME: payment-service
       #SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888  
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_SERVICE_NAME: payment-service
       OTEL_RESOURCE_ATTRIBUTES: "service.name=payment-service,env=docker"
@@ -135,9 +185,14 @@ services:
     image: order-service:1.0
     container_name: order-services
     depends_on:
-      - otel-collector
-      - eureka
-      - kafka
+      config-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+      eureka:
+        condition: service_started
+      kafka:
+        condition: service_started
     ports:
       - "8082:8082"  
     networks:
@@ -146,7 +201,7 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       SPRING_APPLICATION_NAME: order-service
       #SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888  
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_SERVICE_NAME: order-service
       OTEL_RESOURCE_ATTRIBUTES: "service.name=order-service,service.instance.id=order-service,env=docker"
@@ -164,15 +219,20 @@ services:
     image: user-service:1.0
     container_name: user-services
     depends_on:
-      - otel-collector
-      - eureka
+      config-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+      eureka:
+        condition: service_started
+      
     ports:
       - "8083:8083"
     networks:
       - app-network       
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888 
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_SERVICE_NAME: user-service
       OTEL_RESOURCE_ATTRIBUTES: "service.name=user-service,env=docker"
@@ -246,15 +306,15 @@ services:
   # OTEL COLLECTOR 0.82.0
   # --------------------------
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.82.0
+    image: otel/opentelemetry-collector-contrib:latest
     container_name: otel-collector
     restart: always
     command: ["--config=/etc/otel/config.yml"]
     volumes:
       - ./otel-collector.yml:/etc/otel/config.yml
-    depends_on:
-      - tempo
-      - loki
+    #depends_on:
+     # - tempo
+      #- loki
     ports:
       - "4317:4317"
       - "4318:4319"
@@ -267,13 +327,13 @@ services:
   # LOKI 
   # --------------------------
   loki:
-    image: grafana/loki:2.9.4
+    image: grafana/loki:3.2.0
     container_name: loki
     command: ["-config.file=/etc/loki/config.yml"]
     volumes:
       - ./loki/loki.yml:/etc/loki/config.yml
     ports:
-      - "3100:3100"    
+      - "3100"    
     networks:
       - app-network 
        

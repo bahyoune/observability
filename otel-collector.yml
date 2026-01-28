@@ -5,57 +5,35 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
-
 processors:
-  # batch metrics before sending to reduce API usage
-  batch:
-
+  attributes:
+    actions:
+      - key: team
+        action: insert
+        value: vorozco
 exporters:
-  loki:
-    endpoint: "http://loki:3100/loki/api/v1/push"
-    retry_on_failure:
-      enabled: true
-      initial_interval: 2s
-      max_interval: 10s
-      max_elapsed_time: 5m
-    sending_queue:
-      enabled: true
-      num_consumers: 4
-      queue_size: 2048
-
-  otlp/tempo:
-    endpoint: tempo:4317 # tempo container host & port
-    tls:
-      insecure: true
-    retry_on_failure:
-      enabled: true
-      initial_interval: 2s
-      max_interval: 10s
-      max_elapsed_time: 5m
-    sending_queue:
-      enabled: true
-      num_consumers: 4
-      queue_size: 2048  
-    
-      
+  debug:
   prometheus:
     endpoint: "0.0.0.0:8889"
-        
-
+  otlphttp:
+    endpoint: http://loki:3100/otlp
+  otlp:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
 service:
+  extensions: [zpages]
   pipelines:
-    traces:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [otlp/tempo]
-    logs:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [loki]
     metrics:
       receivers: [otlp]
       processors: [attributes]
       exporters: [debug,prometheus]
-      #receivers: [otlp]
-      #processors: [batch]
-      #exporters: [prometheus]  
+    traces:
+      receivers: [otlp]
+      exporters: [debug, otlp]
+    logs:
+      receivers: [otlp]
+      exporters: [debug, otlphttp]
+extensions:
+  zpages:
+    endpoint: "0.0.0.0:55679"
