@@ -38,8 +38,8 @@ exporters:
       queue_size: 2048  
     
       
-  #prometheus:
-   # endpoint: "0.0.0.0:8889"
+  prometheus:
+    endpoint: "0.0.0.0:8889"
         
 
 service:
@@ -52,7 +52,10 @@ service:
       receivers: [otlp]
       processors: [batch]
       exporters: [loki]
-    #metrics:
-     # receivers: [otlp]
+    metrics:
+      receivers: [otlp]
+      processors: [attributes]
+      exporters: [debug,prometheus]
+      #receivers: [otlp]
       #processors: [batch]
       #exporters: [prometheus]  

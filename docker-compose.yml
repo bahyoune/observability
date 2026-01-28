@@ -94,6 +94,12 @@ services:
       SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888  
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: api-gateway
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=api-gateway,env=docker"
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
+    
           
   # --------------------------
   # PAYMENT SERVICE
@@ -114,6 +120,12 @@ services:
       SPRING_APPLICATION_NAME: payment-service
       #SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: payment-service
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=payment-service,env=docker"
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
+    
      
 
   # --------------------------
@@ -135,6 +147,14 @@ services:
       SPRING_APPLICATION_NAME: order-service
       #SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: order-service
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=order-service,service.instance.id=order-service,env=docker"
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: "otlp"
+      OTEL_METRIC_EXPORT_INTERVAL: 500
+      OTEL_BSP_SCHEDULE_DELAY: 500
+      OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
      
       
   # --------------------------
@@ -153,6 +173,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       SPRING_CLOUD_CONFIG_URI: http://172.17.0.1:8888
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: user-service
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=user-service,env=docker"
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
       
       
 
@@ -163,13 +188,17 @@ services:
     image: prom/prometheus:v2.49.1
     container_name: prometheus
     ports:
-      - "9090:9090"
+      - "9091:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/config.yml
     command:
       - "--config.file=/etc/prometheus/config.yml"
     networks:
-      - app-network      
+      - app-network 
+    depends_on:
+      - otel-collector  
+    
+         
 
 
   # --------------------------
@@ -209,12 +238,12 @@ services:
     ports:
       - "3200:3200"   # Tempo UI / query
       - "4317"   # OTLP gRPC
-      #- "4318:4318"   # OTLP HTTP
+      - "4318"   # OTLP HTTP
     networks:
       - app-network   
 
   # --------------------------
-  # OTEL COLLECTOR
+  # OTEL COLLECTOR 0.82.0
   # --------------------------
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.82.0
@@ -227,16 +256,12 @@ services:
       - tempo
       - loki
     ports:
-      - "4317"
-      - "4318"
-      - "8889"
+      - "4317:4317"
+      - "4318:4319"
+      - "8889:8889"
+      - "55679:55679"
     networks:
-      - app-network   
-    healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost 4317 || exit 1"]
-      interval: 10s
-      timeout: 3s
-      retries: 5         
+      - app-network      
    
   # --------------------------
   # LOKI 
