@@ -151,7 +151,7 @@ services:
   # --------------------------      
   payment-service:
     image: payment-service:1.0
-    container_name: payment-services
+    #container_name: payment-services
     depends_on:
       config-server:
         condition: service_healthy
@@ -161,8 +161,8 @@ services:
         condition: service_started
       kafka:
         condition: service_started
-    ports:
-      - "8081:8081"
+    expose:
+      - "8081"
     networks:
       - app-network       
     environment:
@@ -172,7 +172,7 @@ services:
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888  
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_SERVICE_NAME: payment-service
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=payment-service,env=docker"
+      OTEL_RESOURCE_ATTRIBUTES: "service.name=payment-service, service.instance.id=${HOSTNAME},env=docker"
       OTEL_METRICS_EXPORTER: otlp
       OTEL_INSTRUMENTATION_JVM_METRICS_ENABLED: true
     
@@ -193,8 +193,8 @@ services:
         condition: service_started
       kafka:
         condition: service_started
-    ports:
-      - "8082:8082"  
+    expose:
+      - "8082"  
     networks:
       - app-network      
     environment:
@@ -226,8 +226,8 @@ services:
       eureka:
         condition: service_started
       
-    ports:
-      - "8083:8083"
+    expose:
+      - "8083"
     networks:
       - app-network       
     environment:
@@ -250,7 +250,7 @@ services:
     ports:
       - "9091:9090"
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/config.yml
+      - ./observability/prometheus.yml:/etc/prometheus/config.yml
     command:
       - "--config.file=/etc/prometheus/config.yml"
     networks:
@@ -279,9 +279,9 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
     volumes:
-      - ./grafana/datasources:/etc/grafana/provisioning/datasources
-      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
-      - ./grafana/dashboards:/var/lib/grafana/dashboards
+      - ./observability/grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./observability/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards
      
             
   # --------------------------
@@ -293,7 +293,7 @@ services:
     command: 
       - "--config.file=/etc/tempo/config.yml" 
     volumes:
-      - ./tempo/tempo.yml:/etc/tempo/config.yml:ro
+      - ./observability/tempo.yml:/etc/tempo/config.yml:ro
       #- tempo-data:/tempo/
     ports:
       - "3200:3200"   # Tempo UI / query
@@ -311,7 +311,7 @@ services:
     restart: always
     command: ["--config=/etc/otel/config.yml"]
     volumes:
-      - ./otel-collector.yml:/etc/otel/config.yml
+      - ./observability/otel-collector.yml:/etc/otel/config.yml
     #depends_on:
      # - tempo
       #- loki
@@ -331,7 +331,7 @@ services:
     container_name: loki
     command: ["-config.file=/etc/loki/config.yml"]
     volumes:
-      - ./loki/loki.yml:/etc/loki/config.yml
+      - ./observability/loki.yml:/etc/loki/config.yml
     ports:
       - "3100"    
     networks:
