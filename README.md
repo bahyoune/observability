@@ -1,4 +1,4 @@
-# Event-Driven Microservices Platform
+# Cloud-Native Order & Payment System
 
 **Spring Boot + Kafka + Saga + Circuit Breaker + Observability**
 
@@ -212,7 +212,7 @@ Each microservice is maintained as an **independent Git repository**, following 
 | **User Service**            | `https://github.com/bahyoune/user_service`    |
 | **Order Service**           | `https://github.com/bahyoune/order_service`   |
 | **Payment Service**         | `https://github.com/bahyoune/payment_service` |
-| **Observability Stack**     | `https://github.com/bahyoune/observability`   |
+| **Root Stack**     | `https://github.com/bahyoune/cloud_native_microservices_system`   |
 
 ---
 
@@ -223,7 +223,7 @@ All services are orchestrated **from a single root Docker Compose file**.
 ### Root Project Structure
 
 ```
-observability/
+cloud_native_microservices_system/
 │
 ├── docker-compose.yml   <-- Single entry point
 │
@@ -294,7 +294,7 @@ Config Repo -> Config Server -> Services
 ### 1 Clone All Repositories
 
 ```bash
-git clone https://github.com/bahyoune/observability
+git clone https://github.com/bahyoune/cloud_native_microservices_system
 git clone https://github.com/bahyoune/config_server
 git clone https://github.com/bahyoune/eureka_server
 git clone https://github.com/bahyoune/api_gateway
@@ -302,7 +302,7 @@ git clone https://github.com/bahyoune/user_service
 git clone https://github.com/bahyoune/order_service
 git clone https://github.com/bahyoune/payment_service
 
-cd observability
+cd cloud_native_microservices_system
 ```
 
 > Each service can also be cloned independently if needed.
