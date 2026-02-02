@@ -17,44 +17,7 @@ It focuses on **resilience, scalability, and observability**, combining:
 
 ## Architecture Overview
 
-```
-                              ┌────────────────────┐
-                              │  Config Server     │
-                              │ (Spring Cloud)     │
-                              └─────────▲──────────┘
-                                        │
-                              ┌─────────┴──────────┐
-                              │  Eureka Discovery   │
-                              │ (Service Registry) │
-                              └─────────▲──────────┘
-                                        │
-        ┌───────────────────────────────┴──────────────────────────────┐
-        │                                                               │
-┌───────┴────────┐                                             ┌────────┴────────┐
-│   API Gateway   │                                             │ Observability   │
-│ - JWT Security  │                                             │ Stack           │
-│ - Rate Limiting │                                             │ - Prometheus    │
-│ - Load Balancer │                                             │ - Grafana       │
-│ - Circuit Brk   │                                             │ - Tempo         │
-└───────▲────────┘                                             │ - Loki          │
-        │                                                        └─────────────────┘
-        │
- ┌──────┴─────────┐            Kafka (Event Streaming)      ┌──────┴────────┐
- │ User Service   │◄────────────────┬────────────────────►│ Order Service  │
- │ - Users/Roles  │                 │                      │ - Saga Orchestr│
- │ - JWT Issuer   │                 │                      │ - Events Pub   │
- └────────────────┘                 │                      └──────▲────────┘
-                                     │                            │
-                                     │                            │
-                            ┌────────┴────────┐          ┌────────┴
-                            │ Payment Service  │◄─────────┘
-                            │ - Saga Consumer  │
-                            │ - Idempotency   │
-                            │ - Retry + DLT   │
-                            │ - Circuit Brk   │
-                            └─────────────────┘
-```
-
+![Architecture design](./design.png)
 ---
 
 ## Services Summary
