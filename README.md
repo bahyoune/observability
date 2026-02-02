@@ -1,6 +1,6 @@
 # Event-Driven Microservices Platform
 
-**Spring Boot · Kafka · Saga · Circuit Breaker · Observability**
+**Spring Boot + Kafka + Saga + Circuit Breaker + Observability**
 
 This repository demonstrates a **real-world, production-ready microservices architecture** built with **Spring Boot 3**, **Kafka**, and **Spring Cloud**.
 
@@ -85,29 +85,29 @@ Circuit breakers are used to **prevent cascading failures** when a downstream se
 | Component         | Purpose                           |
 | ----------------- | --------------------------------- |
 | API Gateway       | Protects backend services         |
-| Order → Payment   | Prevents blocking on slow payment |
+| Order -> Payment   | Prevents blocking on slow payment |
 | Feign / WebClient | Timeout & fallback handling       |
 
 ### Behavior
 
-1. **Closed** – Normal traffic
-2. **Open** – Requests fail fast
-3. **Half-Open** – Test recovery
+1. **Closed** -> Normal traffic
+2. **Open** -> Requests fail fast
+3. **Half-Open** -> Test recovery
 
 ### Example Scenarios
 
-* Payment Service is slow → Circuit opens
+* Payment Service is slow -> Circuit opens
 * Order Service immediately fails fast
 * System remains responsive
 * Automatic recovery when service is back
 
-✔ No thread exhaustion
-✔ Faster failure detection
-✔ Stable system under stress
+* No thread exhaustion
+* Faster failure detection
+* Stable system under stress
 
 ---
 
-## Saga Pattern (Order → Payment)
+## Saga Pattern (Order -> Payment)
 
 This project uses a **choreography-based Saga**.
 
@@ -127,9 +127,9 @@ This project uses a **choreography-based Saga**.
    * or `PaymentFailed`
 6. Order Service updates or compensates
 
-✔ No distributed locks
-✔ Eventual consistency
-✔ High scalability
+* No distributed locks
+* Eventual consistency
+* High scalability
 
 ---
 
@@ -143,8 +143,8 @@ To prevent duplicate payments:
 * Payment Service checks persistence layer
 * Already processed events are ignored safely
 
-✔ Safe retries
-✔ No duplicate payments
+* Safe retries
+* No duplicate payments
 
 ---
 
@@ -172,7 +172,7 @@ DLT allows:
 * Rate limiting prevents abuse
 
 ```
-Client → API Gateway → Internal Services
+Client -> API Gateway -> Internal Services
 ```
 
 ---
@@ -197,9 +197,9 @@ Spring Boot Services
    | (OTLP: Metrics / Traces / Logs)
    ▼
 OpenTelemetry Collector
-   ├── Metrics → Prometheus
-   ├── Traces  → Tempo
-   └── Logs    → Loki
+   ├── Metrics -> Prometheus
+   ├── Traces  -> Tempo
+   └── Logs    -> Loki
 ```
 
 ### Benefits
@@ -242,13 +242,13 @@ Each microservice is maintained as an **independent Git repository**, following 
 
 | Component                   | Repository                                    |
 | --------------------------- | --------------------------------------------- |
-| **Config Server**           | `https://github.com/bahyoune/config-server`   |
-| **Configuration Repo**      | `https://github.com/bahyoune/config-repo`     |
-| **Eureka Discovery Server** | `https://github.com/bahyoune/eureka-server`   |
-| **API Gateway**             | `https://github.com/bahyoune/api-gateway`     |
-| **User Service**            | `https://github.com/bahyoune/user-service`    |
-| **Order Service**           | `https://github.com/bahyoune/order-service`   |
-| **Payment Service**         | `https://github.com/bahyoune/payment-service` |
+| **Config Server**           | `https://github.com/bahyoune/config_server`   |
+| **Configuration Repo**      | `https://github.com/bahyoune/config_repo`     |
+| **Eureka Discovery Server** | `https://github.com/bahyoune/eureka_server`   |
+| **API Gateway**             | `https://github.com/bahyoune/api_gateway`     |
+| **User Service**            | `https://github.com/bahyoune/user_service`    |
+| **Order Service**           | `https://github.com/bahyoune/order_service`   |
+| **Payment Service**         | `https://github.com/bahyoune/payment_service` |
 | **Observability Stack**     | `https://github.com/bahyoune/observability`   |
 
 ---
@@ -260,16 +260,16 @@ All services are orchestrated **from a single root Docker Compose file**.
 ### Root Project Structure
 
 ```
-microservices-platform/
+observability/
 │
 ├── docker-compose.yml   <-- Single entry point
 │
-├── config-server/
-├── eureka-server/
-├── api-gateway/
-├── user-service/
-├── order-service/
-├── payment-service/
+├── [config-server] (https://github.com/bahyoune/config_server)/
+├── [eureka-server] (https://github.com/bahyoune/eureka_server)/
+├── [api-gateway] (https://github.com/bahyoune/api_gateway)/
+├── [user-service] (https://github.com/bahyoune/user_service)/
+├── [order-service] (https://github.com/bahyoune/order_service)/
+├── [payment-service] (https://github.com/bahyoune/payment_service)/
 │
 ├── observability/
 │   ├── tempo.yml
@@ -301,18 +301,18 @@ All containers:
 ### Example
 
 ```yaml
-order-service → http://payment-service:8080
-gateway → http://user-service:8080
-services → http://otel-collector:4317
+order-service -> http://order-service:8082
+gateway -> http://api-gateway:8080
+services -> http://otel-collector:4317
 ```
 
-✔ No hardcoded IPs
-✔ Works across environments
-✔ Cloud-ready
+* No hardcoded IPs
+* Works across environments
+* Cloud-ready
 
 ---
 
-## ⚙️ Configuration Flow
+## Configuration Flow
 
 1. **Config Server** loads configs from `config-repo`
 2. Services fetch configuration at startup
@@ -321,7 +321,7 @@ services → http://otel-collector:4317
 5. Otel Collector collects telemetry
 
 ```
-Config Repo → Config Server → Services
+Config Repo -> Config Server -> Services
 ```
 
 ---
@@ -331,8 +331,15 @@ Config Repo → Config Server → Services
 ### 1 Clone All Repositories
 
 ```bash
-git clone https://github.com/your-org/microservices-platform
-cd microservices-platform
+git clone https://github.com/bahyoune/observability
+git clone https://github.com/bahyoune/config_server
+git clone https://github.com/bahyoune/eureka_server
+git clone https://github.com/bahyoune/api_gateway
+git clone https://github.com/bahyoune/user_service
+git clone https://github.com/bahyoune/order_service
+git clone https://github.com/bahyoune/payment_service
+
+cd observability
 ```
 
 > Each service can also be cloned independently if needed.
