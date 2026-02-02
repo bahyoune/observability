@@ -242,14 +242,14 @@ Each microservice is maintained as an **independent Git repository**, following 
 
 | Component                   | Repository                                    |
 | --------------------------- | --------------------------------------------- |
-| **Config Server**           | `https://github.com/your-org/config-server`   |
-| **Configuration Repo**      | `https://github.com/your-org/config-repo`     |
-| **Eureka Discovery Server** | `https://github.com/your-org/eureka-server`   |
-| **API Gateway**             | `https://github.com/your-org/api-gateway`     |
-| **User Service**            | `https://github.com/your-org/user-service`    |
-| **Order Service**           | `https://github.com/your-org/order-service`   |
-| **Payment Service**         | `https://github.com/your-org/payment-service` |
-| **Observability Stack**     | `https://github.com/your-org/observability`   |
+| **Config Server**           | `https://github.com/bahyoune/config-server`   |
+| **Configuration Repo**      | `https://github.com/bahyoune/config-repo`     |
+| **Eureka Discovery Server** | `https://github.com/bahyoune/eureka-server`   |
+| **API Gateway**             | `https://github.com/bahyoune/api-gateway`     |
+| **User Service**            | `https://github.com/bahyoune/user-service`    |
+| **Order Service**           | `https://github.com/bahyoune/order-service`   |
+| **Payment Service**         | `https://github.com/bahyoune/payment-service` |
+| **Observability Stack**     | `https://github.com/bahyoune/observability`   |
 
 ---
 

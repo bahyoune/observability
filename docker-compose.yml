@@ -65,8 +65,9 @@ services:
     volumes:
       - ${HOME}/Project_stock_management/Microservice/configRepo:/config-repo  
     environment:
+      JAVA_OPTS: -Xmx512m
       SPRING_APPLICATION_NAME: config-server
-      SPRING_PROFILES_ACTIVE: native
+      
       SERVER_PORT: 8888  
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_SERVICE_NAME: Config-server
