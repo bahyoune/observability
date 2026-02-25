@@ -1,4 +1,4 @@
-# Cloud-Native Order & Payment System
+# Cloud-Native Order & Payment System v2.0.0
 
 **Spring Boot + Kafka + Saga + Circuit Breaker + Observability**
 
@@ -6,6 +6,7 @@ This repository demonstrates a **real-world, production-ready microservices arch
 
 It focuses on **resilience, scalability, and observability**, combining:
 
+* **Clean Code + Rest API** disponible v2.0.0
 * **Saga Pattern** for distributed transactions
 * **Idempotency + Retry + Dead Letter Topic (DLT)**
 * **Circuit Breaker (Resilience4j)**
@@ -36,6 +37,82 @@ It focuses on **resilience, scalability, and observability**, combining:
 | **Tempo**           | Distributed tracing                               |
 | **Loki**            | Log aggregation                                   |
 | **Grafana**         | Visualization                                     |
+
+---
+
+## Clean Code & Clean API Guidelines v2.0.0
+
+This project follows a set of principles aimed at keeping the codebase **readable, maintainable, and scalable** as the system and the team grow.
+
+These guidelines are not about personal style - they are about **reducing cognitive load, avoiding hidden complexity, and preventing production issues**.
+
+---
+
+### Clean Code Principles
+
+* **Write code for humans first**
+  Prefer clear naming and simple logic over clever implementations.
+  Code should be understandable without additional explanations.
+
+* **Keep methods small and focused**
+  Each method should have a single responsibility.
+  Smaller methods are easier to test, debug, and evolve.
+
+* **Make side effects explicit**
+  Avoid hidden state changes.
+  Clearly separate business logic from infrastructure and external interactions.
+
+* **Fail fast and fail clearly**
+  Validate inputs early and use meaningful exceptions.
+  Clear error handling improves both developer experience and system reliability.
+
+---
+
+### Clean REST API Design
+
+* **Use nouns, not verbs, in endpoints**
+  Endpoints represent resources, not actions.
+  Example:
+
+  ```
+  GET /users/{id}/orders
+  ```
+
+* **Respect HTTP semantics**
+  Use standard HTTP methods consistently:
+
+  * `GET` for reading
+  * `POST` for creation
+  * `PUT` / `PATCH` for updates
+  * `DELETE` for removal
+
+* **Design APIs around business concepts**
+  Resource hierarchies should reflect real-world relationships, not internal implementation details.
+
+* **Version APIs explicitly**
+  Versioning protects consumers and allows the system to evolve safely:
+
+  ```
+  /api/v1/...
+  ```
+
+---
+
+### Contribution Expectations
+
+Contributors are encouraged to **align new code with these standards** when submitting changes.
+
+If an existing area does not yet follow these guidelines, it may be **progressively refactored in future releases** to improve overall consistency and quality.
+
+---
+
+### The Advantages
+
+> Clean code reduces mental overhead.
+> Clean APIs reduce coupling.
+> Both reduce bugs and production incidents.
+
+These principles help the project scale - not just technically, but also organizationally.
 
 ---
 
