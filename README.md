@@ -18,7 +18,7 @@
 ## Table of Contents
 
 - [Overview](#overview)
-- [Why This Project Stands Out](#why-this-project-stands-out)
+- [Engineering Highlights](#engineering-highlights)
 - [Architecture Overview](#architecture-overview)
 - [Business Scenario](#business-scenario)
 - [Services Summary](#services-summary)
@@ -43,52 +43,58 @@
 
 This repository presents a **realistic cloud-native microservices platform** designed around a complete business workflow:
 
-- user registration and authentication
-- secure access through an API Gateway
-- rate limiting with Redis
-- order creation and orchestration
-- payment execution through Kafka
-- distributed consistency through Saga
-- resilience through retries, circuit breakers, and DLT
-- full observability with metrics, logs, and traces
-- single-command startup with Docker Compose
+### System Architecture Snapshot
 
-The platform is intentionally designed to reflect **real production architecture concerns**, not just CRUD microservices.
+This project demonstrates a **production-style cloud-native microservices architecture** built with:
 
-It combines:
+• Spring Boot 3  
+• Spring Cloud Gateway  
+• Kafka Event-Driven Communication  
+• Saga Pattern for distributed transactions  
+• JWT Authentication with refresh & revocation  
+• Redis-based rate limiting  
+• OpenTelemetry observability stack  
+• Docker Compose full platform orchestration  
+• CI-ready testing architecture
 
-- **Config Server** for centralized configuration
-- **Service Discovery** for dynamic service lookup
-- **API Gateway** for routing, security, and rate limiting
-- **Redis** for distributed rate limiting
-- **User Service** for identity and JWT
-- **Order Service** for orchestration and saga initiation
-- **Payment Service** for payment execution and idempotent processing
-- **Kafka** for asynchronous communication
-- **OpenTelemetry + Grafana stack** for observability
+### Platform Services
+
+| Service | Responsibility |
+|--------|---------------|
+| API Gateway | Security, routing, rate limiting |
+| User Service | Authentication, JWT, identity |
+| Order Service | Saga orchestration |
+| Payment Service | Payment processing & idempotency |
+| Config Server | Centralized configuration |
+| Discovery Server | Service registry |
+| Kafka | Event-driven communication |
+| Redis | Distributed rate limiting |
+| Observability Stack | Metrics, logs, tracing |
 
 ---
 
-## Why This Project Stands Out
+## Engineering Highlights
 
-This project is designed to be interesting for:
+✔ Distributed transactions with Saga Pattern  
+✔ Event-driven architecture using Kafka  
+✔ Dead Letter Topic (DLT) reliability model  
+✔ Redis distributed rate limiting at the gateway  
+✔ JWT authentication with refresh and revocation  
+✔ Idempotent Kafka consumers  
+✔ Observability with OpenTelemetry + Grafana stack  
+✔ Full Docker Compose platform  
+✔ Multi-layer testing strategy (unit / slice / integration)
 
-- recruiters
-- backend engineers
-- solution architects
-- DevOps / platform engineers
-- people evaluating system design maturity
+### What This Project Demonstrates
 
-### What makes it different
+This project shows practical experience with:
 
-- It is **not a basic CRUD demo**
-- It shows **distributed transaction handling**
-- It includes **real event-driven reliability patterns**
-- It integrates **security, resilience, observability, and gateway protection together**
-- It separates services into **independent repositories**
-- It is **Dockerized and runnable as one platform**
-
-This is the kind of project that demonstrates **engineering thinking**, not just framework usage.
+• cloud-native architecture design  
+• distributed systems reliability patterns  
+• event-driven communication  
+• microservice security boundaries  
+• platform observability  
+• production-style testing strategies  
 
 ---
 
