@@ -56,7 +56,7 @@ services:
   # CONFIG-SERVER 
   # --------------------------        
   config-server:
-    image: config-server:1.0
+    image: config-server:3.0
     container_name: config-server
     ports:
       - "8888:8888"        
@@ -85,7 +85,7 @@ services:
   # EUREKA
   # --------------------------        
   eureka:
-    image: eurekadiscovery-service:1.0
+    image: eurekadiscovery:3.0
     container_name: eureka
     ports:
       - "8761:8761"        
@@ -109,9 +109,9 @@ services:
   # --------------------------
   # API Gateway
   # --------------------------      
-  apigateway-service:
-    image: apigateway-service:1.0
-    container_name: api-gateway
+  apigateway:
+    image: apigateway:3.0
+    container_name: apigateway
     depends_on:
       config-server:
         condition: service_healthy
@@ -151,7 +151,7 @@ services:
   # PAYMENT SERVICE
   # --------------------------      
   payment-service:
-    image: payment-service:1.0
+    image: payment-service:3.0
     #container_name: payment-services
     depends_on:
       config-server:
@@ -183,7 +183,7 @@ services:
   # ORDER SERVICE
   # --------------------------  
   order-service:
-    image: order-service:1.0
+    image: order-service:3.0
     container_name: order-services
     depends_on:
       config-server:
@@ -217,7 +217,7 @@ services:
   # USER SERVICE
   # --------------------------      
   user-service:
-    image: user-service:1.0
+    image: user-service:3.0
     container_name: user-services
     depends_on:
       config-server:

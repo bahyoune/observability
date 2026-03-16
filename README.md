@@ -1,321 +1,548 @@
-# Cloud-Native Order & Payment System v2.0.0
+# Cloud-Native Order, Payment & Identity Platform (v3)
 
-**Spring Boot + Kafka + Saga + Circuit Breaker + Observability**
+> A production-style microservices platform built with **Spring Boot 3**, **Spring Cloud**, **Kafka**, **Saga Pattern**, **JWT Security**, **Redis Rate Limiting**, **Resilience4j**, **OpenTelemetry**, and **Docker Compose**.
 
-This repository demonstrates a **real-world, production-ready microservices architecture** built with **Spring Boot 3**, **Kafka**, and **Spring Cloud**.
+![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-Microservices-blue)
+![Kafka](https://img.shields.io/badge/Kafka-Event--Driven-black)
+![Saga](https://img.shields.io/badge/Pattern-Saga-success)
+![DLT](https://img.shields.io/badge/Kafka-DLT-critical)
+![Redis](https://img.shields.io/badge/Redis-Rate%20Limit-red)
+![Tests](https://img.shields.io/badge/Tests-Repository%20%7C%20Unit%20%7C%20Slice%20%7C%20Integration-informational)
+![Observability](https://img.shields.io/badge/Observability-OpenTelemetry-purple)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-It focuses on **resilience, scalability, and observability**, combining:
+---
 
-* **Clean Code + Rest API** disponible v2.0.0
-* **Saga Pattern** for distributed transactions
-* **Idempotency + Retry + Dead Letter Topic (DLT)**
-* **Circuit Breaker (Resilience4j)**
-* **JWT Security & Rate Limiting**
-* **Centralized Observability via OpenTelemetry Collector**
-* **Single Docker Compose deployment**
+## Table of Contents
+
+- [Overview](#overview)
+- [Why This Project Stands Out](#why-this-project-stands-out)
+- [Architecture Overview](#architecture-overview)
+- [Business Scenario](#business-scenario)
+- [Services Summary](#services-summary)
+- [What’s New in v3](#whats-new-in-v3)
+- [Core Architecture Patterns](#core-architecture-patterns)
+- [Security Model](#security-model)
+- [Rate Limiting with Redis](#rate-limiting-with-redis)
+- [Event-Driven Reliability](#event-driven-reliability)
+- [Observability Stack](#observability-stack)
+- [Testing Strategy](#testing-strategy)
+- [Repository Structure](#repository-structure)
+- [Docker Compose Entry Point](#docker-compose-entry-point)
+- [Configuration Flow](#configuration-flow)
+- [How to Run the Platform](#how-to-run-the-platform)
+- [Access URLs](#access-urls)
+- [Why This Is a Strong Recruiter Project](#why-this-is-a-strong-recruiter-project)
+- [Author](#author)
+
+---
+
+## Overview
+
+This repository presents a **realistic cloud-native microservices platform** designed around a complete business workflow:
+
+- user registration and authentication
+- secure access through an API Gateway
+- rate limiting with Redis
+- order creation and orchestration
+- payment execution through Kafka
+- distributed consistency through Saga
+- resilience through retries, circuit breakers, and DLT
+- full observability with metrics, logs, and traces
+- single-command startup with Docker Compose
+
+The platform is intentionally designed to reflect **real production architecture concerns**, not just CRUD microservices.
+
+It combines:
+
+- **Config Server** for centralized configuration
+- **Service Discovery** for dynamic service lookup
+- **API Gateway** for routing, security, and rate limiting
+- **Redis** for distributed rate limiting
+- **User Service** for identity and JWT
+- **Order Service** for orchestration and saga initiation
+- **Payment Service** for payment execution and idempotent processing
+- **Kafka** for asynchronous communication
+- **OpenTelemetry + Grafana stack** for observability
+
+---
+
+## Why This Project Stands Out
+
+This project is designed to be interesting for:
+
+- recruiters
+- backend engineers
+- solution architects
+- DevOps / platform engineers
+- people evaluating system design maturity
+
+### What makes it different
+
+- It is **not a basic CRUD demo**
+- It shows **distributed transaction handling**
+- It includes **real event-driven reliability patterns**
+- It integrates **security, resilience, observability, and gateway protection together**
+- It separates services into **independent repositories**
+- It is **Dockerized and runnable as one platform**
+
+This is the kind of project that demonstrates **engineering thinking**, not just framework usage.
 
 ---
 
 ## Architecture Overview
 
 ![Architecture design](./design.png)
+
+At a high level, the platform follows this model:
+
+```text
+Client
+  ↓
+API Gateway
+  ├─ Redis (rate limiting)
+  ├─ User Service
+  ├─ Order Service
+  └─ Payment Service
+        ↓
+       Kafka
+        ↓
+Observability Stack
+````
+
+The architecture is designed around **clear service boundaries**, **stateless communication**, **gateway-level protection**, and **asynchronous reliability**.
+
+---
+
+## Business Scenario
+
+The platform models a simple but realistic workflow:
+
+1. A user signs up or logs in
+2. The User Service generates an **access token** and **refresh token**
+3. The client accesses the platform through the **API Gateway**
+4. The Gateway applies **JWT validation and Redis-backed rate limiting**
+5. The client creates an order
+6. The Order Service stores the order as `PENDING`
+7. The Order Service publishes an event to Kafka
+8. The Payment Service consumes the event and processes payment
+9. The Payment Service emits either:
+
+   * `PaymentSucceeded`
+   * or `PaymentFailed`
+10. The Order Service reacts and updates the order state:
+
+* `CONFIRMED`
+* or `CANCELLED`
+
+This demonstrates:
+
+* synchronous + asynchronous collaboration
+* eventual consistency
+* idempotent consumer design
+* error isolation with DLT
+* gateway-level traffic protection
+
 ---
 
 ## Services Summary
 
-| Service             | Responsibility                                    |
-| ------------------- | ------------------------------------------------- |
-| **Config Server**   | Centralized configuration                         |
-| **Eureka Server**   | Service discovery                                 |
-| **API Gateway**     | Security, routing, rate limiting, circuit breaker |
-| **User Service**    | User & role management, JWT                       |
-| **Order Service**   | Order lifecycle, Saga orchestration               |
-| **Payment Service** | Payment execution, Saga participant               |
-| **Kafka**           | Event-driven communication                        |
-| **Otel Collector**  | Central telemetry collection & routing            |
-| **Prometheus**      | Metrics storage                                   |
-| **Tempo**           | Distributed tracing                               |
-| **Loki**            | Log aggregation                                   |
-| **Grafana**         | Visualization                                     |
+| Service                     | Responsibility                                                          |
+| --------------------------- | ----------------------------------------------------------------------- |
+| **Config Server**           | Centralized configuration management                                    |
+| **Discovery Server**        | Service registration and discovery                                      |
+| **API Gateway**             | Routing, JWT validation, Redis rate limiting, resilience at entry point |
+| **Redis**                   | Distributed rate limit store for the gateway                            |
+| **User Service**            | Signup, login, refresh token, logout/revocation, JWT generation         |
+| **Order Service**           | Order lifecycle, saga orchestration, Kafka publishing                   |
+| **Payment Service**         | Payment processing, idempotency, result publishing                      |
+| **Kafka**                   | Event-driven communication backbone                                     |
+| **OpenTelemetry Collector** | Telemetry ingestion and routing                                         |
+| **Prometheus**              | Metrics storage                                                         |
+| **Tempo**                   | Distributed trace backend                                               |
+| **Loki**                    | Log aggregation                                                         |
+| **Grafana**                 | Dashboards and visualization                                            |
 
 ---
 
-## Clean Code & Clean API Guidelines v2.0.0
+## What’s New in v3
 
-This project follows a set of principles aimed at keeping the codebase **readable, maintainable, and scalable** as the system and the team grow.
+This version reflects significant maturity improvements across the platform.
 
-These guidelines are not about personal style - they are about **reducing cognitive load, avoiding hidden complexity, and preventing production issues**.
+### Platform-Level Improvements
 
----
+* Added **rate limiting with Redis** at the API Gateway
+* Better README consistency across services
+* Stronger test architecture across all services
+* Improved Docker-based execution story
+* More complete system presentation for public GitHub
 
-### Clean Code Principles
+### User Service
 
-* **Write code for humans first**
-  Prefer clear naming and simple logic over clever implementations.
-  Code should be understandable without additional explanations.
+* Added **login + refresh token workflow**
+* Added **logout / token revocation**
+* JWT access token generation now uses **`UserDetails`**
+* Signup role migrated from primitive value to **`Role_Enum`**
+* User entity creation improved with **Builder pattern**
+* Added `LoginOrEmailExistException`
+* Better signup validation and controller error responses
+* Added repository, unit, slice, and integration tests
+* Added Docker support
 
-* **Keep methods small and focused**
-  Each method should have a single responsibility.
-  Smaller methods are easier to test, debug, and evolve.
+### Order Service
 
-* **Make side effects explicit**
-  Avoid hidden state changes.
-  Clearly separate business logic from infrastructure and external interactions.
+* Refactored saga creation logic into smaller clean-code functions
+* Added `KafkaErrorPublishException`
+* Added `KafkaPublish` component to decouple Kafka internals from business logic
+* Controllers now explicitly return:
 
-* **Fail fast and fail clearly**
-  Validate inputs early and use meaningful exceptions.
-  Clear error handling improves both developer experience and system reliability.
+  * `200` when Kafka event publication succeeds
+  * `400` when publication fails
+* Improved warning logging when payment events reference non-existing orders
+* Added repository, unit, slice, and integration tests
+* Added DLT-aware reliability model
 
----
+### Payment Service
 
-### Clean REST API Design
-
-* **Use nouns, not verbs, in endpoints**
-  Endpoints represent resources, not actions.
-  Example:
-
-  ```
-  GET /users/{id}/orders
-  ```
-
-* **Respect HTTP semantics**
-  Use standard HTTP methods consistently:
-
-  * `GET` for reading
-  * `POST` for creation
-  * `PUT` / `PATCH` for updates
-  * `DELETE` for removal
-
-* **Design APIs around business concepts**
-  Resource hierarchies should reflect real-world relationships, not internal implementation details.
-
-* **Version APIs explicitly**
-  Versioning protects consumers and allows the system to evolve safely:
-
-  ```
-  /api/v1/...
-  ```
+* Added `KafkaPublish` component to isolate transport concerns
+* Reinforced event-driven processing structure
+* Maintains idempotent processing strategy
+* Includes retry / DLT handling foundations
+* Added repository, unit, slice, and integration tests
 
 ---
 
-### Contribution Expectations
+## Core Architecture Patterns
 
-Contributors are encouraged to **align new code with these standards** when submitting changes.
+This platform intentionally demonstrates several important distributed-system patterns.
 
-If an existing area does not yet follow these guidelines, it may be **progressively refactored in future releases** to improve overall consistency and quality.
+### 1. Saga Pattern
 
----
+The order/payment workflow uses a **Saga-based distributed transaction model**.
 
-### The Advantages
+Why:
 
-> Clean code reduces mental overhead.
-> Clean APIs reduce coupling.
-> Both reduce bugs and production incidents.
+* no shared database
+* no 2-phase commit
+* each service owns its own transaction
 
-These principles help the project scale - not just technically, but also organizationally.
+Flow:
 
----
+```text
+Order created
+   ↓
+Order event published
+   ↓
+Payment processed
+   ├─ success → confirm order
+   └─ failure → cancel order
+```
 
-## Circuit Breaker (Resilience4j)
+### 2. Event-Driven Architecture
 
-Circuit breakers are used to **prevent cascading failures** when a downstream service becomes unstable.
+Kafka is used to decouple services and support asynchronous workflows.
 
-### Where Circuit Breakers Are Applied
+Benefits:
 
-| Component         | Purpose                           |
-| ----------------- | --------------------------------- |
-| API Gateway       | Protects backend services         |
-| Order -> Payment   | Prevents blocking on slow payment |
-| Feign / WebClient | Timeout & fallback handling       |
+* loose coupling
+* scalability
+* better failure isolation
+* replay/debug potential
 
-### Behavior
+### 3. Idempotency
 
-1. **Closed** -> Normal traffic
-2. **Open** -> Requests fail fast
-3. **Half-Open** -> Test recovery
+Because Kafka is **at-least-once**, duplicate events are possible.
 
-### Example Scenarios
+The Payment Service handles this by ensuring the same payment event is not applied twice.
 
-* Payment Service is slow -> Circuit opens
-* Order Service immediately fails fast
-* System remains responsive
-* Automatic recovery when service is back
+### 4. Circuit Breaker
 
-* No thread exhaustion
-* Faster failure detection
-* Stable system under stress
+Resilience4j is used to prevent cascading failures in synchronous service communication.
 
----
+### 5. Dead Letter Topic (DLT)
 
-## Saga Pattern (Order -> Payment)
+Messages that cannot be processed safely are redirected to a dead letter topic rather than being retried forever or lost silently.
 
-This project uses a **choreography-based Saga**.
+### 6. API Gateway Security Boundary
 
-### Flow
+Only the **API Gateway** is public. Internal services stay isolated.
 
-1. Order Service creates order
-2. Publishes `OrderCreateEvent`
-3. Payment Service consumes event
-4. Payment Service:
+### 7. Distributed Rate Limiting
 
-   * Validates business rules
-   * Applies idempotency
-   * Persists payment
-5. Emits:
-
-   * `PaymentSucceeded`
-   * or `PaymentFailed`
-6. Order Service updates or compensates
-
-* No distributed locks
-* Eventual consistency
-* High scalability
-
----
-
-## Idempotency Strategy
-
-Kafka guarantees **at-least-once delivery**, so duplicate events are possible.
-
-To prevent duplicate payments:
-
-* Each payment event contains a unique `orderId`
-* Payment Service checks persistence layer
-* Already processed events are ignored safely
-
-* Safe retries
-* No duplicate payments
-
----
-
-## Retry & Dead Letter Topic (DLT)
-
-| Failure Type                    | Handling             |
-| ------------------------------- | -------------------- |
-| Transient error                 | Automatic retry      |
-| Business error (invalid amount) | Sent directly to DLT |
-| Repeated failures               | Routed to DLT        |
-
-DLT allows:
-
-* Debugging
-* Auditing
-* Manual replay
+The API Gateway uses **Redis-backed rate limiting** to protect the platform from abusive traffic, bursts, and accidental overload.
 
 ---
 
 ## Security Model
 
-* Only **API Gateway is public**
-* Internal services are isolated
-* JWT validation centralized
-* Rate limiting prevents abuse
+The platform uses a **JWT-based security model** centered around the User Service.
 
-```
-Client -> API Gateway -> Internal Services
+### Authentication
+
+* Signup
+* Login
+* Access token issuance
+* Refresh token issuance
+* Logout / refresh token revocation
+
+### Authorization
+
+* JWT validated at the API Gateway
+* Roles propagated through the token
+* Internal services remain protected behind the gateway
+
+### Security principles
+
+* only one public entry point
+* stateless authentication
+* centralized token management
+* rate limiting at the gateway
+
+Conceptual flow:
+
+```text
+Client
+  ↓ credentials
+User Service
+  ↓ access token + refresh token
+Client
+  ↓ access token
+API Gateway
+  ↓ internal services
 ```
 
 ---
 
-## Observability Architecture (OpenTelemetry)
+## Rate Limiting with Redis
 
-All services are instrumented using the **OpenTelemetry Java Agent**.
+A key platform feature is **distributed rate limiting** implemented at the **API Gateway** using **Redis**.
 
-### Why OpenTelemetry Collector?
+### Why rate limiting matters
 
-The Otel Collector acts as:
+In real systems, a gateway should not only route traffic. It should also protect downstream services from:
 
-* A **central ingestion point**
-* A **decoupling layer** between services and backends
-* A **single place for telemetry processing**
+* abusive clients
+* accidental traffic spikes
+* brute-force attempts
+* resource exhaustion
+* uneven request bursts
 
-### Telemetry Flow
+### Why Redis is used
 
-```
-Spring Boot Services
-   |
-   | (OTLP: Metrics / Traces / Logs)
-   ▼
-OpenTelemetry Collector
-   ├── Metrics -> Prometheus
-   ├── Traces  -> Tempo
-   └── Logs    -> Loki
+Redis provides a fast, centralized, and distributed store for rate limit counters, which makes it suitable for:
+
+* multiple gateway instances
+* shared request limits
+* low-latency token bucket / request counting logic
+* production-ready traffic control
+
+### Gateway flow
+
+```text
+Client
+  ↓
+API Gateway
+  ├─ check JWT
+  ├─ check Redis rate limit
+  ├─ allow request
+  └─ or reject with rate-limit response
 ```
 
 ### Benefits
 
-* Centralized configuration
-* Backend-agnostic
-* Reduced application complexity
-* Easy scaling and filtering
+* protects internal microservices
+* improves platform stability
+* provides consistent limits across distributed gateway instances
+* adds a real production concern that many demo projects ignore
 
-### Grafana
-- Login: admin
-- Password: admin
+### Typical protected use cases
+
+* login endpoints
+* signup endpoints
+* order creation endpoints
+* repeated client polling or burst traffic
+
+This makes the architecture feel more realistic and more attractive to reviewers who care about production-readiness.
 
 ---
 
-## Environment Requirements
+## Event-Driven Reliability
 
-To run this platform locally, you need the following environment:
+A strong point of this system is its handling of asynchronous reliability.
 
-### System Requirements
+### Retry Strategy
 
-| Tool               | Minimum Version | Purpose                      |
-| ------------------ | --------------- | ---------------------------- |
-| **Docker**         | 24+             | Container runtime            |
-| **Docker Compose** | v2+             | Orchestration                |
-| **Java JDK**       | 21              | Local development (optional) |
-| **Maven**          | 3.9+            | Build services (optional)    |
-| **Git**            | Latest          | Clone repositories           |
+Transient failures can be retried automatically.
 
-> **Note:**
-> Java and Maven are **not required** if you run everything via Docker Compose.
+### Idempotency
+
+Duplicate Kafka deliveries do not produce duplicate business execution.
+
+### DLT Strategy
+
+Non-recoverable failures are redirected to dead letter topics.
+
+### Why this matters
+
+This is exactly the kind of concern real production systems must address:
+
+* malformed payloads
+* poison messages
+* temporary downstream errors
+* duplicated events
+* message processing visibility
+
+Conceptual flow:
+
+```text
+Main Topic
+   ↓
+Consumer
+   ├─ success → business flow continues
+   └─ failure → DLT
+```
+
+DLT enables:
+
+* debugging
+* auditing
+* monitoring
+* controlled replay
+
+---
+
+## Observability Stack
+
+All services are instrumented using **OpenTelemetry** and routed through a centralized collector.
+
+### Telemetry Flow
+
+```text
+Spring Boot Services
+   ↓ OTLP
+OpenTelemetry Collector
+   ├─ Metrics → Prometheus
+   ├─ Traces  → Tempo
+   └─ Logs    → Loki
+```
+
+### Benefits
+
+* one telemetry entry point
+* backend-agnostic collection
+* cleaner service configuration
+* easier correlation between logs, traces, and metrics
+
+### Observability tools
+
+* **Prometheus** for metrics
+* **Tempo** for distributed tracing
+* **Loki** for logs
+* **Grafana** for dashboards
+
+### Example monitoring use cases
+
+* request latency through the gateway
+* rate-limit rejection visibility
+* saga trace from order to payment
+* Kafka failure monitoring
+* DLT visibility
+* retry/fallback analysis
+* authentication and token activity
+
+**Grafana**
+
+* Login: `admin`
+* Password: `admin`
+
+---
+
+## Testing Strategy
+
+Each service follows a layered testing approach.
+
+### Repository Tests
+
+Validate persistence, queries, and state transitions `@DataJpaTest`.
+
+### Unit Tests
+
+Validate business logic in isolation using Mockito.
+
+### Slice Tests
+
+Validate controllers and HTTP contracts using `@WebMvcTest`.
+
+### Integration Tests
+
+Validate full Spring context behavior, Kafka integration, endpoint-to-event flows, and asynchronous processing `@SpringBootTest`.
+
+### Test technologies used across the platform
+
+* JUnit 5
+* Mockito
+* MockMvc
+* spring-security-test
+* jackson-databind
+* spring-kafka-test
+* Testcontainers Kafka/junit-jupiter
+* Awaitility
+* spring-cloud-contract-wiremock
+
+This shows that the system is not only designed, but also **tested at multiple levels like a real engineering platform**.
 
 ---
 
 ## Repository Structure
 
-Each microservice is maintained as an **independent Git repository**, following real-world microservice best practices.
+Each microservice is maintained as an **independent repository**, which mirrors real-world microservice ownership.
 
-### Repositories List
-
-| Component                   | Repository                                    |
-| --------------------------- | --------------------------------------------- |
-| **Config Server**           | `https://github.com/bahyoune/config_server`   |
-| **Configuration Repo**      | `https://github.com/bahyoune/config_repo`     |
-| **Eureka Discovery Server** | `https://github.com/bahyoune/eureka_server`   |
-| **API Gateway**             | `https://github.com/bahyoune/api_gateway`     |
-| **User Service**            | `https://github.com/bahyoune/user_service`    |
-| **Order Service**           | `https://github.com/bahyoune/order_service`   |
-| **Payment Service**         | `https://github.com/bahyoune/payment_service` |
-| **Root Stack**     | `https://github.com/bahyoune/cloud_native_microservices_system`   |
+| Component              | Repository                                                      |
+| ---------------------- | --------------------------------------------------------------- |
+| **Config Server**      | `https://github.com/bahyoune/config_server`                     |
+| **Configuration Repo** | `https://github.com/bahyoune/config_repo`                       |
+| **Discovery Server**   | `https://github.com/bahyoune/eureka_server`                     |
+| **API Gateway**        | `https://github.com/bahyoune/api_gateway`                       |
+| **User Service**       | `https://github.com/bahyoune/user_service`                      |
+| **Order Service**      | `https://github.com/bahyoune/order_service`                     |
+| **Payment Service**    | `https://github.com/bahyoune/payment_service`                   |
+| **Root Stack**         | `https://github.com/bahyoune/cloud_native_microservices_system` |
 
 ---
 
-## Docker Compose as the Single Entry Point
+## Docker Compose Entry Point
 
-All services are orchestrated **from a single root Docker Compose file**.
+The entire platform is orchestrated from a **single root `docker-compose.yml`**.
 
-### Root Project Structure
+### Why this matters
 
-```
+* one-command startup
+* easier onboarding
+* simpler demonstration
+* consistent service networking
+* better interview/demo experience
+
+### Root project structure
+
+```text
 cloud_native_microservices_system/
 │
-├── docker-compose.yml   <-- Single entry point
+├── docker-compose.yml
 │
-├── [config-server] (https://github.com/bahyoune/config_server)/
-├── [eureka-server] (https://github.com/bahyoune/eureka_server)/
-├── [api-gateway] (https://github.com/bahyoune/api_gateway)/
-├── [user-service] (https://github.com/bahyoune/user_service)/
-├── [order-service] (https://github.com/bahyoune/order_service)/
-├── [payment-service] (https://github.com/bahyoune/payment_service)/
+├── config-server/
+├── eureka-server/
+├── api-gateway/
+├── user-service/
+├── order-service/
+├── payment-service/
 │
 ├── observability/
-│   ├── tempo.yml
-│   ├── loki.yml
 │   ├── otel-collector.yml
 │   ├── prometheus.yml
+│   ├── loki.yml
+│   ├── tempo.yml
 │   └── grafana/
 │       ├── datasource/
 │       │   └── grafana-datasources.yml
@@ -323,52 +550,48 @@ cloud_native_microservices_system/
 │       └── dashboards/
 │           ├── spring-boot-observability2.json
 │           └── grafana-datasources.yml
-│           
-│
 └── README.md
 ```
 
----
+### Docker networking model
 
-## How Services Share the Same Docker Network
+All services share the same Docker Compose network and communicate using service names.
 
-All containers:
-
-* Run in **one Docker Compose file**
-* Share the **same Docker network**
-* Communicate using **service names** (not IPs)
-
-### Example
+Example:
 
 ```yaml
 order-service -> http://order-service:8082
-gateway -> http://api-gateway:8080
-services -> http://otel-collector:4317
+api-gateway  -> http://api-gateway:8080
+redis        -> redis:6379
+otel         -> http://otel-collector:4317
 ```
 
-* No hardcoded IPs
-* Works across environments
-* Cloud-ready
+No hardcoded IPs, which makes the platform more portable and cloud-ready.
 
 ---
 
 ## Configuration Flow
 
-1. **Config Server** loads configs from `config-repo`
-2. Services fetch configuration at startup
-3. Eureka registers services
-4. Gateway routes requests
-5. Otel Collector collects telemetry
+The startup/configuration flow is:
 
-```
-Config Repo -> Config Server -> Services
+1. Config repository stores externalized configuration
+2. Config Server serves configuration to services
+3. Services load configuration at startup
+4. Discovery Server registers services
+5. API Gateway loads routing, security, and Redis rate-limit configuration
+6. Telemetry is sent to the OpenTelemetry Collector
+
+Conceptual flow:
+
+```text
+Config Repo → Config Server → Services
 ```
 
 ---
 
-## How to Launch the System
+## How to Run the Platform
 
-### 1 Clone All Repositories
+### 1. Clone repositories
 
 ```bash
 git clone https://github.com/bahyoune/cloud_native_microservices_system
@@ -382,66 +605,82 @@ git clone https://github.com/bahyoune/payment_service
 cd cloud_native_microservices_system
 ```
 
-> Each service can also be cloned independently if needed.
-
----
-
-### 2 Build Services (Optional)
-
-If not using pre-built images:
+### 2. Build services (optional if not using prebuilt images)
 
 ```bash
 mvn clean package -DskipTests
 ```
 
----
-
-### 3 Build Docker
-
-In all service built an docker image:
+### 3. Build Docker images
 
 ```bash
-docker build --no-cache -t <name service>:1.0 .
+docker build --no-cache -t <service-name>:3.0 .
 ```
 
----
-
-### 4 Start the Platform
+### 4. Start the full platform
 
 ```bash
 docker compose up -d --build
 ```
 
----
-
-### 5 Verify Startup
+### 5. Verify startup
 
 ```bash
 docker compose ps
 ```
 
-All services should be `healthy`.
+All services, including Redis, should be healthy and reachable from the shared Docker network.
 
 ---
 
-## Service Access URLs
+## Access URLs
 
-| Component     | URL                                            |
-| ------------- | ---------------------------------------------- |
-| API Gateway   | [http://localhost:8080](http://localhost:8080) |
-| Grafana       | [http://localhost:3000](http://localhost:3000) |
+| Component   | URL                                            |
+| ----------- | ---------------------------------------------- |
+| API Gateway | [http://localhost:8080](http://localhost:8080) |
+| Grafana     | [http://localhost:3000](http://localhost:3000) |
 
 ---
 
-## Why a Single Root Docker Compose?
+## Why This Is a Strong Recruiter Project
 
-* Simplified onboarding
-* One-command startup
-* Clear service dependencies
-* Easy demo & testing
-* Interview-friendly
+This platform demonstrates much more than “I know Spring Boot”.
 
+It shows that you understand:
 
+* microservice decomposition
+* centralized config and discovery
+* gateway-driven security
+* JWT authentication flows
+* refresh token and revocation design
+* Redis-backed rate limiting
+* event-driven communication
+* saga orchestration
+* idempotency
+* retry and DLT
+* resilience patterns
+* observability
+* Dockerized platform orchestration
+* multi-level testing strategy
 
+That combination is valuable because it reflects **how modern backend systems are really designed**.
+
+For recruiters or engineering managers, this project signals:
+
+* strong backend fundamentals
+* cloud-native thinking
+* architectural maturity
+* attention to reliability and protection
+* ability to build complete systems, not isolated APIs
+
+---
+
+## Author
+
+**Bah Youne**
+Founder & Backend / Full Stack Java Developer
+
+* GitHub: [http://github.com/bahyoune]
+* LinkedIn: [http://linkedin.com/in/younoussa-bah]
 
 
